@@ -1,54 +1,124 @@
 <script setup lang="ts">
-import PublicationList from '@/components/PublicationList.vue'
+import { computed, ref } from 'vue'
+
+import PageHeader from '@/components/PageHeader.vue'
+import WriteupList from '@/components/WriteupList.vue'
 import { useLocale } from '@/composables/useLocale'
+import type { Post, PostCategory } from '@/types/content'
+
+type Filter = 'all' | PostCategory
+
+const filters: Filter[] = ['all', 'writeup', 'learning']
 
 const { copy } = useLocale()
+const activeFilter = ref<Filter>('all')
+
+const visiblePosts = computed(() =>
+  copy.value.posts.items.filter(
+    (post) => activeFilter.value === 'all' || post.category === activeFilter.value
+  )
+)
+
+// Posts sem data (os "em breve") entram no ano atual.
+const postsByYear = computed(() => {
+  const groups = new Map<string, Post[]>()
+  const currentYear = String(new Date().getFullYear())
+
+  for (const post of visiblePosts.value) {
+    const year = post.publishedAt?.slice(0, 4) ?? currentYear
+    groups.set(year, [...(groups.get(year) ?? []), post])
+  }
+
+  return [...groups.entries()].sort(([a], [b]) => b.localeCompare(a))
+})
 </script>
 
 <template>
-  <main class="publications-page">
-    <header class="publications-header">
-      <p class="publications-eyebrow">{{ copy.posts.eyebrow }}</p>
-      <h1>{{ copy.posts.archiveTitle }}</h1>
-    </header>
+  <main>
+    <PageHeader :title="copy.posts.sectionTitle" :intro="copy.posts.pageIntro" />
 
-    <PublicationList :posts="copy.posts.items" />
+    <div class="filters" role="group" :aria-label="copy.posts.filterLabel">
+      <button
+        v-for="filter in filters"
+        :key="filter"
+        type="button"
+        class="filter"
+        :aria-pressed="activeFilter === filter"
+        @click="activeFilter = filter"
+      >
+        {{ filter === 'all' ? copy.posts.filterAll : filter }}
+      </button>
+    </div>
+
+    <section v-for="[year, posts] in postsByYear" :key="year" class="year-group">
+      <h2 class="year">{{ year }}</h2>
+      <WriteupList :posts="posts" />
+    </section>
+
+    <p v-if="!visiblePosts.length" class="empty">{{ copy.posts.emptyFilter }}</p>
   </main>
 </template>
 
 <style scoped>
-.publications-page {
-  padding-top: 72px;
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: 28px;
 }
 
-.publications-header {
-  max-width: 760px;
-  margin-bottom: 34px;
+.filter {
+  min-height: 36px;
+  padding: 7px 14px;
+  color: var(--text-secondary);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-chip);
+  font-size: 14.5px;
+  font-weight: 500;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.publications-eyebrow {
-  margin-bottom: 18px;
-  color: var(--signal-text);
+.filter[aria-pressed='true'] {
+  color: var(--canvas);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.year-group {
+  margin-top: 34px;
+}
+
+.year {
+  padding-bottom: 10px;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-strong);
   font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 
-.publications-header h1 {
-  margin: 0 0 14px;
-  font-family: var(--font-mono);
-  font-size: clamp(30px, 4vw, 46px);
-  font-weight: 400;
-  line-height: 1.15;
+.empty {
+  margin-top: 34px;
+  color: var(--text-muted);
+}
+
+@media (hover: hover) {
+  .filter:hover {
+    border-color: var(--border-strong);
+  }
 }
 
 @media (max-width: 640px) {
-  .publications-page {
-    padding-top: 48px;
+  .filter {
+    min-height: 44px;
   }
+}
 
-  .publications-header {
-    margin-bottom: 26px;
+@media (prefers-reduced-motion: reduce) {
+  .filter {
+    transition: none;
   }
 }
 </style>

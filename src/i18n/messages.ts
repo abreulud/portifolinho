@@ -1,9 +1,7 @@
 import type {
   ExperienceEntry,
   Post,
-  ProfileStat,
   Project,
-  SocialLink,
   ToolboxColumn
 } from '@/types/content'
 
@@ -11,66 +9,83 @@ export type Locale = 'pt' | 'en'
 export type NavigationKey = 'home' | 'experience' | 'projects' | 'blog'
 
 export interface SiteMessages {
+  meta: {
+    description: string
+  }
   navigation: Record<NavigationKey, string>
   accessibility: {
     mainNavigation: string
     languageSelector: string
     switchToLightTheme: string
     switchToDarkTheme: string
-    techStack: string
-    activityIndicators: string
     profilePhoto: string
+    homeLink: string
   }
   profile: {
-    cardLabel: string
     roleStart: string
     webSecurity: string
     roleConnector: string
     backendDevelopment: string
     availability: string
-    stats: ProfileStat[]
-    socialLinks: SocialLink[]
+    resume: {
+      label: string
+      href: string
+      fileName: string
+    }
   }
   posts: {
-    eyebrow: string
     sectionTitle: string
-    featuredLabel: string
-    readArticle: string
+    pageIntro: string
+    homeIntro: string
+    minutesRead: string
     viewAllPosts: string
-    archiveTitle: string
+    filterLabel: string
+    filterAll: string
+    emptyFilter: string
     inProgressLabel: string
     placeholderLabel: string
-    comingSoon: string
     backToBlog: string
     notFoundTitle: string
     notFoundText: string
     items: Post[]
   }
+  article: {
+    onThisPage: string
+    minutesLeft: string
+    finished: string
+    end: string
+  }
+  footer: {
+    title: string
+    text: string
+    resumeLabel: string
+    rights: string
+  }
   experience: {
-    eyebrow: string
     pageTitle: string
+    pageIntro: string
+    stackLabel: string
+    achievementsLabel: string
     toolboxLabel: string
     entries: ExperienceEntry[]
     toolbox: ToolboxColumn[]
   }
   projects: {
-    eyebrow: string
     sectionTitle: string
-    pageEyebrow: string
     pageTitle: string
-    newLabel: string
-    liveLabel: string
+    pageIntro: string
     inProgressLabel: string
     problemLabel: string
     resultLabel: string
     sourceCode: string
     viewDemo: string
-    viewProject: string
     backToProjects: string
     notFoundTitle: string
     notFoundText: string
     comingSoon: string
     viewAllProjects: string
+    previousProjects: string
+    nextProjects: string
     items: Project[]
   }
 }
@@ -94,68 +109,57 @@ export const navigationItems: { key: NavigationKey; path: string }[] = [
   { key: 'blog', path: '/blog' }
 ]
 
-const sharedStack = ['Python', 'TypeScript', 'Vue.js', 'SQL', 'Linux', 'Burp Suite', 'OWASP']
+export const profileLinks = {
+  linkedin: 'https://linkedin.com/in/ludmilla-abreu',
+  github: 'https://github.com/abreulud'
+}
 
 export const messages: Record<Locale, SiteMessages> = {
   pt: {
+    meta: {
+      description:
+        'Portfólio profissional de Ludmilla Abreu: desenvolvimento web, segurança cibernética e pesquisa.'
+    },
     navigation: {
       home: 'home',
       experience: 'experiência',
       projects: 'projetos',
-      blog: 'blog'
+      blog: 'write-ups'
     },
     accessibility: {
       mainNavigation: 'Navegação principal',
       languageSelector: 'Selecionar idioma',
       switchToLightTheme: 'Mudar para o tema claro',
       switchToDarkTheme: 'Mudar para o tema escuro',
-      techStack: 'Principais tecnologias',
-      activityIndicators: 'Indicadores de atividade',
-      profilePhoto: 'Foto de Ludmilla Abreu'
+      profilePhoto: 'Foto de Ludmilla Abreu',
+      homeLink: 'Início'
     },
     profile: {
-      cardLabel: 'perfil',
       roleStart: 'Estudante de Ciência da Computação, focada em',
       webSecurity: 'cibersegurança',
       roleConnector: 'e',
       backendDevelopment: 'desenvolvimento back-end',
       availability: 'disponível para projetos e oportunidades',
-      stats: [
-        { value: '4', label: 'CTFs concluídos' },
-        { value: '0', label: 'write-ups publicados' },
-        { value: '2+', label: 'anos de experiência' }
-      ],
-      socialLinks: [
-        {
-          label: 'baixar currículo',
-          href: '/CV%20-%20Ludmilla%20Abreu%20%28Tecnologia%29.pdf',
-          glyph: '↓',
-          primary: true,
-          download: 'CV - Ludmilla Abreu (Tecnologia).pdf'
-        },
-        {
-          label: 'LinkedIn',
-          href: 'https://linkedin.com/in/ludmilla-abreu',
-          brand: 'linkedin'
-        },
-        {
-          label: 'GitHub',
-          href: 'https://github.com/abreulud',
-          brand: 'github'
-        }
-      ]
+      resume: {
+        label: 'Baixar currículo',
+        href: '/CV%20-%20Ludmilla%20Abreu%20%28Tecnologia%29.pdf',
+        fileName: 'CV - Ludmilla Abreu (Tecnologia).pdf'
+      }
     },
     posts: {
-      eyebrow: '~/blog',
-      sectionTitle: 'Publicações recentes',
-      featuredLabel: 'write-up em destaque',
-      readArticle: 'ler artigo',
+      sectionTitle: 'Write-ups e notas',
+      pageIntro:
+        'Aqui eu documento meus aprendizados.',
+      minutesRead: 'min de leitura',
       viewAllPosts: 'ver todas as publicações',
-      archiveTitle: 'Minhas publicações',
+      homeIntro:
+        'Relatórios dos laboratórios e desafios de segurança que faço, com o raciocínio de cada etapa da investigação.',
+      filterLabel: 'Filtrar por categoria',
+      filterAll: 'todos',
+      emptyFilter: 'Nada nessa categoria ainda.',
       inProgressLabel: 'em andamento',
       placeholderLabel: 'em breve',
-      comingSoon: 'Em breve',
-      backToBlog: 'voltar ao blog',
+      backToBlog: 'voltar aos write-ups',
       notFoundTitle: 'Publicação não encontrada',
       notFoundText: 'Esta publicação não existe ou ainda não possui uma página publicada.',
       items: [
@@ -165,8 +169,8 @@ export const messages: Record<Locale, SiteMessages> = {
           excerpt:
             'Uma análise OSINT de uma empresa fictícia de serviços de cibersegurança, com o mapeamento de documentos sensíveis, repositórios, ativos e sistemas internos da organização.',
           category: 'writeup',
-          hasDetails: true,
-          locked: true
+          publishedAt: '2026-07',
+          hasDetails: true
         },
         {
           slug: 'proxima-publicacao',
@@ -177,14 +181,29 @@ export const messages: Record<Locale, SiteMessages> = {
         }
       ]
     },
+    article: {
+      onThisPage: 'Nesta página',
+      minutesLeft: 'min restantes',
+      finished: 'leitura concluída',
+      end: 'fim'
+    },
+    footer: {
+      title: 'Contato',
+      text: 'Para conversar sobre um projeto ou pesquisa, me chame no LinkedIn.',
+      resumeLabel: 'Currículo',
+      rights: 'Todos os direitos reservados.'
+    },
     experience: {
-      eyebrow: '~/experiência',
       pageTitle: 'Experiência',
-      toolboxLabel: 'tecnologias & ferramentas',
+      pageIntro: 'Onde trabalhei e pesquisei. Abra cada posição para ver detalhes e stack.',
+      stackLabel: 'stack',
+      achievementsLabel: 'Conquistas',
+      toolboxLabel: 'Tecnologias e ferramentas',
       entries: [
         {
           slug: 'security-researcher',
-          period: 'Dez 2025 — agora · 8 meses',
+          period: 'dez 2025 – atual',
+          duration: '8 meses',
           company: 'QuIIN',
           role: 'Pesquisadora IT em Criptografia Quântica',
           description:
@@ -192,8 +211,9 @@ export const messages: Record<Locale, SiteMessages> = {
           skills: ['Go', 'Linux', 'TLS', 'PKI', 'REST API', 'Shell Script', 'VirtualBox']
         },
         {
-          slug: 'tecnologia e dados',
-          period: 'Dez 2024 — Dez 2025 · 1 ano',
+          slug: 'tecnologia-e-dados',
+          period: 'dez 2024 – dez 2025',
+          duration: '1 ano',
           company: 'Sicoob',
           role: 'Estagiária de Tecnologia',
           description:
@@ -202,7 +222,8 @@ export const messages: Record<Locale, SiteMessages> = {
         },
         {
           slug: 'redes',
-          period: 'Abr 2024 — Dez 2024 · 9 meses',
+          period: 'abr 2024 – dez 2024',
+          duration: '9 meses',
           company: 'Saltur',
           role: 'Estagiária de TI',
           description:
@@ -211,7 +232,8 @@ export const messages: Record<Locale, SiteMessages> = {
         },
         {
           slug: 'suporte-tecnico-unip',
-          period: 'Nov 2023 — Abr 2024 · 6 meses',
+          period: 'nov 2023 – abr 2024',
+          duration: '6 meses',
           company: 'UNIP',
           role: 'Estagiária de TI',
           description:
@@ -220,44 +242,33 @@ export const messages: Record<Locale, SiteMessages> = {
         }
       ],
       toolbox: [
-        { label: '~/Desenvolvimento', items: ['Python', 'Go', 'JavaScript', 'SQL', 'REST API'] },
-        { label: '~/Redes e Segurança', items: ['TCP/IP · DNS', 'TLS/PKI', 'Wireshark', 'Nmap', 'Burp Suite', 'EDR/XDR'] },
-        { label: '~/Sistemas e Suporte', items: ['Linux', 'Windows', 'Docker', 'Grafana', 'Git/GitHub'] }
+        { label: 'Desenvolvimento', items: ['Python', 'Go', 'JavaScript', 'SQL', 'REST API'] },
+        { label: 'Redes e Segurança', items: ['TCP/IP · DNS', 'TLS/PKI', 'Wireshark', 'Nmap', 'Burp Suite', 'EDR/XDR'] },
+        { label: 'Sistemas e Suporte', items: ['Linux', 'Windows', 'Docker', 'Grafana', 'Git/GitHub'] }
       ]
     },
     projects: {
-      eyebrow: '~/projetos',
       sectionTitle: 'Meus projetos',
-      pageEyebrow: '~/projetos',
       pageTitle: 'Minhas construções',
-      newLabel: 'Novo!',
-      liveLabel: 'disponível',
+      pageIntro: 'Projetos da faculdade e pessoais, cada um com o problema que resolve.',
       inProgressLabel: 'em andamento',
       problemLabel: 'Problema',
       resultLabel: 'Resultado',
-      sourceCode: 'código-fonte',
-      viewDemo: 'ver demo',
-      viewProject: 'ver projeto',
+      sourceCode: 'Código-fonte',
+      viewDemo: 'Ver demo',
       backToProjects: 'voltar aos projetos',
       notFoundTitle: 'Projeto não encontrado',
       notFoundText: 'Este projeto não existe ou ainda não possui uma página publicada.',
       comingSoon: 'Em breve',
       viewAllProjects: 'ver todos os projetos',
+      previousProjects: 'Projetos anteriores',
+      nextProjects: 'Próximos projetos',
       items: [
         {
-          slug: 'projeto-conclusao-ciencia-computacao',
-          index: '01',
-          tag: 'TCC',
-          title: 'Projeto de Conclusão de Ciência da Computação',
-          topics: ['Criptografia', 'Proxy', 'TLS'],
-          status: 'in-progress',
-          locked: true
-        },
-        {
           slug: 'modelagem-computacional',
-          index: '02',
-          tag: 'machine learning',
+          index: '01',
           title: 'Modelagem computacional do consumo de energia',
+          summary: 'Agrupa bairros de Salvador pelo perfil de consumo de energia usando K-Means.',
           impact: {
             problem: 'identificar perfis semelhantes de consumo e perdas em uma base sem rótulos.',
             result:
@@ -266,9 +277,8 @@ export const messages: Record<Locale, SiteMessages> = {
           publishedAt: '2026-06-17',
           repoUrl: 'https://github.com/abreulud/ModelagemComputacional',
           status: 'live',
-          coverImage: '/project-media/modelagem-computacional/capa-grafico-linha.png',
-          coverAlt: 'Gráfico de linha ascendente que representa uma evolução simulada do consumo de energia.',
-          coverZoom: true,
+          coverImage: '/project-media/modelagem-computacional/capa-grafico.svg',
+          coverAlt: 'Gráfico de barras com uma linha de tendência subindo.',
           detailImage: '/project-media/modelagem-computacional/grafico-clusters.png',
           detailImageAlt:
             'Gráfico de dispersão dos bairros de Salvador agrupados por perfil de consumo de energia.',
@@ -276,9 +286,9 @@ export const messages: Record<Locale, SiteMessages> = {
         },
         {
           slug: 'guitar-desktop',
-          index: '03',
-          tag: 'experiência web',
+          index: '02',
           title: 'Guitar Desktop',
+          summary: 'Um desktop retrô no estilo Windows XP para gravar guitarra com backing tracks.',
           impact: {
             problem: 'gravar guitarra exigia alternar entre câmera, backing tracks e referências.',
             result:
@@ -291,69 +301,63 @@ export const messages: Record<Locale, SiteMessages> = {
           coverImage: '/project-media/guitar-desktop/desktop.webp',
           coverAlt: 'Guitar Desktop com webcam, player, anotações, arquivos e cifras abertas.',
           hasDetails: true
+        },
+        {
+          slug: 'projeto-conclusao-ciencia-computacao',
+          index: '03',
+          title: 'Projeto de Conclusão de Ciência da Computação',
+          topics: ['Criptografia', 'Proxy', 'TLS'],
+          status: 'in-progress',
+          locked: true
         }
       ]
     }
   },
   en: {
+    meta: {
+      description:
+        'Professional portfolio of Ludmilla Abreu: web development, cybersecurity and research.'
+    },
     navigation: {
       home: 'home',
       experience: 'experience',
       projects: 'projects',
-      blog: 'blog'
+      blog: 'write-ups'
     },
     accessibility: {
       mainNavigation: 'Main navigation',
       languageSelector: 'Select language',
       switchToLightTheme: 'Switch to light theme',
       switchToDarkTheme: 'Switch to dark theme',
-      techStack: 'Main technologies',
-      activityIndicators: 'Activity indicators',
-      profilePhoto: 'Photo of Ludmilla Abreu'
+      profilePhoto: 'Photo of Ludmilla Abreu',
+      homeLink: 'Home'
     },
     profile: {
-      cardLabel: 'profile',
       roleStart: 'Computer Science student focused on',
       webSecurity: 'cybersecurity',
       roleConnector: 'and',
       backendDevelopment: 'back-end development',
       availability: 'available for projects and opportunities',
-      stats: [
-        { value: '4', label: 'CTFs completed' },
-        { value: '0', label: 'write-ups published' },
-        { value: '2+', label: 'years of experience' }
-      ],
-      socialLinks: [
-        {
-          label: 'download resume',
-          href: '/CV%20-%20Ludmilla%20Abreu%20%28Tecnologia%29.pdf',
-          glyph: '↓',
-          primary: true,
-          download: 'CV - Ludmilla Abreu (Tecnologia).pdf'
-        },
-        {
-          label: 'LinkedIn',
-          href: 'https://linkedin.com/in/ludmilla-abreu',
-          brand: 'linkedin'
-        },
-        {
-          label: 'GitHub',
-          href: 'https://github.com/abreulud',
-          brand: 'github'
-        }
-      ]
+      resume: {
+        label: 'Download resume',
+        // Troca pelo PDF em inglês quando ele existir em /public.
+        href: '/CV%20-%20Ludmilla%20Abreu%20%28Tecnologia%29.pdf',
+        fileName: 'CV - Ludmilla Abreu (Tecnologia).pdf'
+      }
     },
     posts: {
-      eyebrow: '~/blog',
-      sectionTitle: 'Recent posts',
-      featuredLabel: 'featured write-up',
-      readArticle: 'read article',
+      sectionTitle: 'Write-ups and notes',
+      pageIntro: 'Here I document what I learn.',
+      minutesRead: 'min read',
       viewAllPosts: 'view all posts',
-      archiveTitle: 'All posts',
+      homeIntro:
+        'Reports from the security labs and challenges I work on, with the reasoning behind each step of the investigation.',
+      filterLabel: 'Filter by category',
+      filterAll: 'all',
+      emptyFilter: 'Nothing in this category yet.',
       inProgressLabel: 'in progress',
       placeholderLabel: 'coming soon',
-      comingSoon: 'Coming soon',
-      backToBlog: 'back to blog',
+      backToBlog: 'back to write-ups',
       notFoundTitle: 'Post not found',
       notFoundText: 'This post does not exist or does not have a published page yet.',
       items: [
@@ -363,8 +367,8 @@ export const messages: Record<Locale, SiteMessages> = {
           excerpt:
             'An OSINT analysis of a fictional cybersecurity services company, mapping sensitive documents, repositories, assets and internal systems.',
           category: 'writeup',
-          hasDetails: true,
-          locked: true
+          publishedAt: '2026-07',
+          hasDetails: true
         },
         {
           slug: 'next-publication',
@@ -375,14 +379,29 @@ export const messages: Record<Locale, SiteMessages> = {
         }
       ]
     },
+    article: {
+      onThisPage: 'On this page',
+      minutesLeft: 'min left',
+      finished: 'finished reading',
+      end: 'end'
+    },
+    footer: {
+      title: 'Contact',
+      text: 'To talk about a project or research, reach me on LinkedIn.',
+      resumeLabel: 'Resume',
+      rights: 'All rights reserved.'
+    },
     experience: {
-      eyebrow: '~/experience',
       pageTitle: 'Experience',
-      toolboxLabel: 'technologies & tools',
+      pageIntro: 'Where I have worked and done research. Open each position to see details and stack.',
+      stackLabel: 'stack',
+      achievementsLabel: 'Achievements',
+      toolboxLabel: 'Technologies and tools',
       entries: [
         {
           slug: 'security-researcher',
-          period: 'Dec 2025 — present · 8 months',
+          period: 'Dec 2025 – present',
+          duration: '8 months',
           company: 'QuIIN',
           role: 'IT Researcher in Quantum Cryptography',
           description:
@@ -391,7 +410,8 @@ export const messages: Record<Locale, SiteMessages> = {
         },
         {
           slug: 'technology-and-data',
-          period: 'Dec 2024 — Dec 2025 · 1 year',
+          period: 'Dec 2024 – Dec 2025',
+          duration: '1 year',
           company: 'Sicoob',
           role: 'Technology Intern',
           description:
@@ -400,7 +420,8 @@ export const messages: Record<Locale, SiteMessages> = {
         },
         {
           slug: 'networks',
-          period: 'Apr 2024 — Dec 2024 · 9 months',
+          period: 'Apr 2024 – Dec 2024',
+          duration: '9 months',
           company: 'Saltur',
           role: 'IT Intern',
           description:
@@ -409,7 +430,8 @@ export const messages: Record<Locale, SiteMessages> = {
         },
         {
           slug: 'technical-support-unip',
-          period: 'Nov 2023 — Apr 2024 · 6 months',
+          period: 'Nov 2023 – Apr 2024',
+          duration: '6 months',
           company: 'UNIP',
           role: 'IT Intern',
           description:
@@ -418,44 +440,33 @@ export const messages: Record<Locale, SiteMessages> = {
         }
       ],
       toolbox: [
-        { label: '~/Development', items: ['Python', 'Go', 'JavaScript', 'SQL', 'REST API'] },
-        { label: '~/Networks & Security', items: ['TCP/IP · DNS', 'TLS/PKI', 'Wireshark', 'Nmap', 'Burp Suite', 'EDR/XDR'] },
-        { label: '~/Systems & Support', items: ['Linux', 'Windows', 'Docker', 'Grafana', 'Git/GitHub'] }
+        { label: 'Development', items: ['Python', 'Go', 'JavaScript', 'SQL', 'REST API'] },
+        { label: 'Networks & Security', items: ['TCP/IP · DNS', 'TLS/PKI', 'Wireshark', 'Nmap', 'Burp Suite', 'EDR/XDR'] },
+        { label: 'Systems & Support', items: ['Linux', 'Windows', 'Docker', 'Grafana', 'Git/GitHub'] }
       ]
     },
     projects: {
-      eyebrow: '~/projects',
       sectionTitle: 'My projects',
-      pageEyebrow: '~/projects',
       pageTitle: 'My Builds',
-      newLabel: 'New!',
-      liveLabel: 'available',
+      pageIntro: 'College and personal projects, each with the problem it solves.',
       inProgressLabel: 'in progress',
       problemLabel: 'Problem',
       resultLabel: 'Result',
-      sourceCode: 'source code',
-      viewDemo: 'view demo',
-      viewProject: 'view project',
+      sourceCode: 'Source code',
+      viewDemo: 'View demo',
       backToProjects: 'back to projects',
       notFoundTitle: 'Project not found',
       notFoundText: 'This project does not exist or does not have a published page yet.',
       comingSoon: 'Coming soon',
       viewAllProjects: 'view all projects',
+      previousProjects: 'Previous projects',
+      nextProjects: 'Next projects',
       items: [
         {
-          slug: 'computer-science-capstone-project',
-          index: '01',
-          tag: 'TCC',
-          title: 'Computer Science Capstone Project',
-          topics: ['Cryptography', 'Proxy', 'TLS'],
-          status: 'in-progress',
-          locked: true
-        },
-        {
           slug: 'modelagem-computacional',
-          index: '02',
-          tag: 'machine learning',
+          index: '01',
           title: 'Computational modeling of energy consumption',
+          summary: 'Groups Salvador neighborhoods by energy consumption profile using K-Means.',
           impact: {
             problem: 'identify similar consumption and loss profiles in an unlabeled dataset.',
             result:
@@ -464,9 +475,8 @@ export const messages: Record<Locale, SiteMessages> = {
           publishedAt: '2026-06-17',
           repoUrl: 'https://github.com/abreulud/ModelagemComputacional',
           status: 'live',
-          coverImage: '/project-media/modelagem-computacional/capa-grafico-linha.png',
-          coverAlt: 'Upward line chart representing a simulated evolution in energy consumption.',
-          coverZoom: true,
+          coverImage: '/project-media/modelagem-computacional/capa-grafico.svg',
+          coverAlt: 'Bar chart with a rising trend line.',
           detailImage: '/project-media/modelagem-computacional/grafico-clusters.png',
           detailImageAlt:
             'Scatter plot of Salvador neighborhoods grouped by energy consumption profile.',
@@ -474,9 +484,9 @@ export const messages: Record<Locale, SiteMessages> = {
         },
         {
           slug: 'guitar-desktop',
-          index: '03',
-          tag: 'web experience',
+          index: '02',
           title: 'Guitar Desktop',
+          summary: 'A retro Windows XP style desktop for recording guitar over backing tracks.',
           impact: {
             problem: 'recording guitar required switching between camera, backing tracks and references.',
             result:
@@ -489,10 +499,17 @@ export const messages: Record<Locale, SiteMessages> = {
           coverImage: '/project-media/guitar-desktop/desktop.webp',
           coverAlt: 'Guitar Desktop with webcam, player, notes, files and guitar tabs open.',
           hasDetails: true
+        },
+        {
+          slug: 'computer-science-capstone-project',
+          index: '03',
+          title: 'Computer Science Capstone Project',
+          topics: ['Cryptography', 'Proxy', 'TLS'],
+          status: 'in-progress',
+          locked: true
         }
       ]
     }
   }
 }
 
-export { sharedStack as techStack }

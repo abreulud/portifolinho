@@ -1,4 +1,5 @@
 import type { Locale } from '@/i18n/messages'
+import type { Project } from '@/types/content'
 
 const projectContent = import.meta.glob('./*/*.md', {
   eager: true,
@@ -12,4 +13,9 @@ export function getProjectContent(slug: string, locale: Locale): string | null {
     projectContent[`./${slug}/pt.md`] ??
     null
   )
+}
+
+// O campo `index` define a ordem; o primeiro vira o destaque.
+export function sortByIndex(projects: Project[]): Project[] {
+  return [...projects].sort((a, b) => a.index.localeCompare(b.index))
 }

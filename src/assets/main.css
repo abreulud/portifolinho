@@ -1,19 +1,61 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap');
-
+/* Paleta Sálvia: vem do VetConnect. No escuro o verde fica só nos destaques. */
 :root {
-  --canvas: #f3f4f0;
-  --surface: #fafbf9;
-  --ink: #181b19;
-  --signal: #2b8a60;
-  --signal-text: #1d6e4e;
-  --signal-soft: #d9efe4;
-  --text-secondary: #3d3f3b;
-  --text-muted: #5f5e5a;
-  --border: #e2e1da;
-  --border-strong: #cfcec5;
+  --canvas: #eeefeb;
+  --surface: #f8f8f5;
+  --ink: #1e2620;
+  --text-secondary: #3b433d;
+  --text-muted: #646b62;
+  --signal: #50735a;
+  --signal-text: #3f5e48;
+  --signal-soft: #dde5d3;
+  --on-signal: #ffffff;
+  --border: #dcddd5;
+  --border-strong: #c9c6b3;
+  /* --warn não passa 4.5:1 no claro: usar só em marcas gráficas (ponto), nunca em texto */
+  --warn: #a97f2e;
 
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-sans: 'Hanken Grotesk', system-ui, sans-serif;
+
+  --radius-card: 18px;
+  --radius-button: 10px;
+  --radius-chip: 8px;
+  --radius-tag: 6px;
+  --radius-pill: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --content-width: 1040px;
+  --gutter: max(5vw, 16px);
+  --section-gap: clamp(56px, 8vw, 88px);
+  /* altura do NavBar, usada para a apresentação ocupar a primeira tela */
+  --header-height: 72px;
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --canvas: #1b1c1a;
+  --surface: #232421;
+  --ink: #eae9e4;
+  --text-secondary: #c2c1ba;
+  --text-muted: #91908a;
+  --signal: #a8b97c;
+  --signal-text: #b9c98f;
+  --signal-soft: #2c2f27;
+  --on-signal: #1b1c1a;
+  --border: #30312d;
+  --border-strong: #41423d;
+  --warn: #d8b26a;
+
+  color-scheme: dark;
 }
 
 * {
@@ -30,7 +72,109 @@ body {
   background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-sans);
+  font-size: 16.5px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
   transition: background-color 0.3s ease, color 0.2s ease;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+/* evita uma palavra sozinha na última linha */
+p,
+li {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+}
+
+img {
+  max-width: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+a[href],
+button:not(:disabled),
+summary,
+select,
+label[for] {
+  cursor: pointer;
+}
+
+button:disabled,
+[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.container {
+  max-width: calc(var(--content-width) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding-inline: var(--gutter);
+}
+
+.reveal {
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay);
+}
+
+.reveal:not(.is-visible) {
+  opacity: 0;
+  transform: translateY(28px);
+}
+
+.is-shaking {
+  animation: shake 0.36s ease-in-out;
+}
+
+@keyframes shake {
+  25% {
+    transform: translateX(-4px);
+  }
+
+  50% {
+    transform: translateX(4px);
+  }
+
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+/* no celular o menu quebra em duas linhas */
+@media (max-width: 640px) {
+  :root {
+    --header-height: 112px;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 
 ::view-transition-old(root),
@@ -51,21 +195,12 @@ body {
   transition: none;
 }
 
-a {
-  color: inherit;
-}
+@media (prefers-reduced-motion: reduce) {
+  body {
+    transition: none;
+  }
 
-:root[data-theme='dark'] {
-  --canvas: #12140f;
-  --surface: #181b15;
-  --ink: #f2f3ee;
-  --signal: #3fbe85;
-  --signal-text: #4fcb92;
-  --signal-soft: #1f3a2c;
-  --text-secondary: #b9bbb3;
-  --text-muted: #8b8d85;
-  --border: #2a2d24;
-  --border-strong: #3a3d33;
-
-  color-scheme: dark;
+  .is-shaking {
+    animation: none;
+  }
 }

@@ -32,15 +32,18 @@ markdown.renderer.rules.link_open = (
   return renderer.renderToken(tokens, index, options)
 }
 
-interface MarkdownHeading {
+export interface ArticleHeading {
   id: string
   label: string
-  description: string
+}
+
+export interface ArticleSection extends ArticleHeading {
+  subsections: ArticleHeading[]
 }
 
 interface MarkdownDocument {
   html: string
-  headings: MarkdownHeading[]
+  sections: ArticleSection[]
 }
 
 function plainText(source: string) {
@@ -68,33 +71,26 @@ function headingId(label: string, usedIds: Map<string, number>) {
 export function renderMarkdownDocument(source: string): MarkdownDocument {
   const environment = {}
   const tokens = markdown.parse(source, environment)
-  const headings: MarkdownHeading[] = []
+  const sections: ArticleSection[] = []
   const usedIds = new Map<string, number>()
 
   tokens.forEach((token, index) => {
-    if (token.type !== 'heading_open' || token.tag !== 'h2') return
+    if (token.type !== 'heading_open') return
+    if (token.tag !== 'h2' && token.tag !== 'h3') return
 
     const label = plainText(tokens[index + 1]?.content ?? '')
     const id = headingId(label, usedIds)
-    let description = ''
-
-    for (let nextIndex = index + 3; nextIndex < tokens.length; nextIndex += 1) {
-      const nextToken = tokens[nextIndex]
-
-      if (nextToken.type === 'heading_open') break
-
-      if (nextToken.type === 'paragraph_open') {
-        description = plainText(tokens[nextIndex + 1]?.content ?? '')
-        break
-      }
-    }
-
     token.attrSet('id', id)
-    headings.push({ id, label, description })
+
+    if (token.tag === 'h2') {
+      sections.push({ id, label, subsections: [] })
+    } else {
+      sections.at(-1)?.subsections.push({ id, label })
+    }
   })
 
   return {
     html: markdown.renderer.render(tokens, markdown.options, environment),
-    headings
+    sections
   }
 }

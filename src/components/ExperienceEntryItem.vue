@@ -2,6 +2,7 @@
 import { PhCaretDown } from '@phosphor-icons/vue'
 import { computed } from 'vue'
 
+import { useLocale } from '@/composables/useLocale'
 import type { ExperienceEntry } from '@/types/content'
 
 const props = defineProps<{
@@ -9,16 +10,12 @@ const props = defineProps<{
   isOpen: boolean
 }>()
 
-const emit = defineEmits<{
-  toggle: []
-}>()
+defineEmits<{ toggle: [] }>()
 
-const buttonId = computed(() => 'experience-trigger-' + props.entry.slug)
-const panelId = computed(() => 'experience-panel-' + props.entry.slug)
+const { copy } = useLocale()
 
-function toggle() {
-  emit('toggle')
-}
+const buttonId = computed(() => `experience-${props.entry.slug}`)
+const panelId = computed(() => `experience-${props.entry.slug}-panel`)
 </script>
 
 <template>
@@ -29,38 +26,42 @@ function toggle() {
       class="entry-head"
       :aria-expanded="isOpen"
       :aria-controls="panelId"
-      @click="toggle"
+      @click="$emit('toggle')"
     >
-      <span class="entry-heading">
+      <span class="entry-period">
+        {{ entry.period }}
+        <span class="entry-duration">{{ entry.duration }}</span>
+      </span>
+
+      <span>
         <span class="entry-role">{{ entry.role }}</span>
-        <span class="entry-period">{{ entry.period }}</span>
         <span class="entry-company">{{ entry.company }}</span>
       </span>
 
-      <PhCaretDown
-        :size="16"
-        class="entry-sign"
-        aria-hidden="true"
-      />
+      <span class="entry-arrow" aria-hidden="true">
+        <PhCaretDown :size="16" />
+      </span>
     </button>
 
-    <div
-      :id="panelId"
-      class="entry-body"
-      role="region"
-      :aria-labelledby="buttonId"
-      :aria-hidden="!isOpen"
-    >
-      <div class="entry-body-shell">
-        <div class="entry-body-inner">
+    <div :id="panelId" class="entry-body" role="region" :aria-labelledby="buttonId">
+      <div class="entry-body-clip">
+        <div class="entry-details">
           <p v-if="entry.location" class="entry-location">{{ entry.location }}</p>
           <p class="entry-description">{{ entry.description }}</p>
 
-          <ul class="entry-skills" aria-label="Skills">
-            <li v-for="skill in entry.skills" :key="skill" class="skill-chip">
-              {{ skill }}
-            </li>
-          </ul>
+          <div v-if="entry.achievements?.length">
+            <p class="entry-label">{{ copy.experience.achievementsLabel }}</p>
+            <ul class="entry-achievements">
+              <li v-for="item in entry.achievements" :key="item">{{ item }}</li>
+            </ul>
+          </div>
+
+          <div>
+            <p class="entry-label">{{ copy.experience.stackLabel }}</p>
+            <ul class="entry-tags">
+              <li v-for="skill in entry.skills" :key="skill">{{ skill }}</li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>
@@ -68,64 +69,61 @@ function toggle() {
 </template>
 
 <style scoped>
+.entry {
+  border-bottom: 1px solid var(--border);
+}
+
 .entry-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 32px;
-  gap: 24px;
-  align-items: start;
+  grid-template-columns: 150px minmax(0, 1fr) 32px;
+  gap: var(--space-4);
+  align-items: center;
   width: 100%;
-  padding: 20px 4px 22px 0;
-  color: inherit;
-  background: transparent;
+  padding-block: 20px;
+  background: none;
   border: 0;
-  border-radius: 10px;
-  cursor: pointer;
-  font-family: inherit;
   text-align: left;
 }
 
-.entry-head:focus-visible {
-  outline: 2px solid var(--signal);
-  outline-offset: 4px;
-}
-
-.entry-period {
+.entry-period,
+.entry-location,
+.entry-label {
   color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.5;
 }
 
-.entry-heading {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 5px;
+.entry-duration {
+  display: block;
 }
 
 .entry-role {
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 18px;
+  display: block;
+  font-size: 18.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   line-height: 1.35;
 }
 
 .entry-company {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 15.5px;
 }
 
-.entry-sign {
-  margin-top: 4px;
-  justify-self: end;
-  color: var(--text-muted);
-  transition:
-    color 160ms ease,
-    transform 160ms ease;
+.entry-arrow {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-chip);
+  transition: transform 0.25s ease, background-color 0.2s ease;
 }
 
-.entry--open .entry-sign {
-  color: var(--signal-text);
+.entry--open .entry-arrow {
   transform: rotate(180deg);
 }
 
@@ -133,101 +131,102 @@ function toggle() {
   display: grid;
   grid-template-rows: 0fr;
   visibility: hidden;
-  opacity: 0;
-  transition:
-    grid-template-rows 250ms ease,
-    opacity 180ms ease,
-    visibility 0s linear 250ms;
+  transition: grid-template-rows 0.3s ease, visibility 0s linear 0.3s;
 }
 
 .entry--open .entry-body {
   grid-template-rows: 1fr;
   visibility: visible;
-  opacity: 1;
   transition-delay: 0s;
 }
 
-.entry-body-shell {
-  min-height: 0;
+.entry-body-clip {
   overflow: hidden;
 }
 
-.entry-body-inner {
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 16px;
-  padding: 0 44px 30px 0;
+.entry-details {
+  display: grid;
+  gap: 18px;
+  padding: 0 0 var(--space-5) 166px;
 }
 
 .entry-description {
-  max-width: 760px;
-  margin: 0;
+  max-width: 62ch;
   color: var(--text-secondary);
-  font-size: 14px;
-  line-height: 1.7;
 }
 
-.entry-location {
-  margin: 0 0 -8px;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.5;
+.entry-label {
+  margin-bottom: 10px;
+  font-size: 12.5px;
 }
 
-.entry-skills {
+.entry-achievements {
+  max-width: 62ch;
+  padding-left: 1.2em;
+  color: var(--text-secondary);
+}
+
+.entry-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
+  gap: 6px;
   list-style: none;
 }
 
-.skill-chip {
-  padding: 6px 12px;
-  color: var(--text-muted);
-  border: 0.5px solid var(--border-strong);
-  border-radius: 999px;
+.entry-tags li {
+  padding: 6px 9px;
+  color: var(--text-secondary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-tag);
   font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.3;
-  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
 }
 
-@media (max-width: 900px) {
+@media (hover: hover) {
+  .entry-head:hover .entry-arrow {
+    background: var(--signal-soft);
+  }
+}
+
+@media (max-width: 760px) {
   .entry-head {
-    gap: 20px;
+    grid-template-columns: minmax(0, 1fr) 32px;
+  }
+
+  .entry-period {
+    grid-column: 1 / -1;
+    margin-bottom: -10px;
+  }
+
+  .entry-duration {
+    display: inline;
+  }
+
+  .entry-duration::before {
+    content: '· ';
+  }
+
+  .entry-details {
+    padding-left: 0;
   }
 }
 
 @media (max-width: 640px) {
   .entry-head {
-    grid-template-columns: minmax(0, 1fr) 32px;
-    gap: 16px;
-    padding: 18px 0 20px;
+    grid-template-columns: minmax(0, 1fr) 44px;
   }
 
-  .entry-heading {
-    grid-column: 1;
-  }
-
-  .entry-sign {
-    grid-column: 2;
-  }
-
-  .entry-role {
-    font-size: 16px;
-  }
-
-  .entry-body-inner {
-    padding: 0 0 26px;
+  .entry-arrow {
+    width: 44px;
+    height: 44px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .entry-sign,
+  .entry-arrow,
   .entry-body {
     transition: none;
   }
