@@ -1,575 +1,288 @@
 <script setup lang="ts">
-import { PhArrowUpRight, PhGithubLogo } from '@phosphor-icons/vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import LockIcon from '@/components/LockIcon.vue'
 import { useLocale } from '@/composables/useLocale'
+import { vReveal } from '@/directives/reveal'
 import type { Project } from '@/types/content'
+import { formatShortDate } from '@/utils/formatDate'
 
 const props = withDefaults(
   defineProps<{
     project: Project
-    variant?: 'featured' | 'compact'
+    variant?: 'rail' | 'large' | 'row'
+    headingLevel?: 'h2' | 'h3'
+    revealDelay?: number
   }>(),
   {
-    variant: 'featured'
+    variant: 'rail',
+    headingLevel: 'h3',
+    revealDelay: 0
   }
 )
 
-const { copy } = useLocale()
-const isCompact = computed(() => props.variant === 'compact')
-const statusLabel = computed(() =>
-  props.project.status === 'live'
-    ? copy.value.projects.liveLabel
-    : copy.value.projects.inProgressLabel
-)
+const { locale, copy } = useLocale()
+const isShaking = ref(false)
+
+const isLink = computed(() => props.project.hasDetails && !props.project.locked)
+
+function handleClick() {
+  if (props.project.locked) isShaking.value = true
+}
 </script>
 
 <template>
   <component
-    :is="project.locked ? 'button' : 'article'"
+    :is="isLink ? RouterLink : 'article'"
+    v-reveal="revealDelay"
+    :to="isLink ? `/projetos/${project.slug}` : undefined"
+    draggable="false"
     class="project-card"
     :class="[
       `project-card--${variant}`,
-      {
-        'project-card--locked': project.locked,
-        'project-card--linked': project.hasDetails && !project.locked
-      }
+      { 'project-card--locked': project.locked, 'is-shaking': isShaking }
     ]"
-    :type="project.locked ? 'button' : undefined"
-    :aria-label="
-      project.locked
-        ? `${project.title}. ${statusLabel}. ${copy.projects.comingSoon}.`
-        : undefined
-    "
+    @click="handleClick"
+    @animationend="isShaking = false"
   >
-    <span v-if="project.locked" class="project-lock" aria-hidden="true">
-      <svg viewBox="0 0 24 24" focusable="false">
-        <path d="M7 10V8a5 5 0 0 1 10 0v2m-9 0h8a2 2 0 0 1 2 2v7H6v-7a2 2 0 0 1 2-2Z" />
-      </svg>
-    </span>
-
-    <div class="project-cover" aria-hidden="true">
+    <div class="cover">
       <img
         v-if="project.coverImage"
         :src="project.coverImage"
-        :class="{
-          'project-cover-image--zoomed': project.coverZoom
-        }"
         alt=""
         loading="lazy"
         decoding="async"
       />
-
-      <div v-else class="project-cover-fallback">
-        <span class="fallback-line fallback-line--one"></span>
-        <span class="fallback-line fallback-line--two"></span>
-        <span class="fallback-line fallback-line--three"></span>
-        <span class="fallback-alert"></span>
-      </div>
+      <LockIcon v-else />
     </div>
 
-    <div class="project-body">
-      <div class="project-meta">
-        <p class="project-tag">{{ project.index }} / {{ project.tag.toUpperCase() }}</p>
-        <span
-          v-if="project.status === 'in-progress'"
-          class="project-status"
-        >
-          {{ statusLabel }}
-        </span>
-      </div>
+    <div v-if="variant === 'rail'" class="body">
+      <component :is="headingLevel" class="title">{{ project.title }}</component>
+      <p class="text">{{ project.summary }}</p>
+      <time v-if="project.publishedAt" class="meta rail-date" :datetime="project.publishedAt">
+        {{ formatShortDate(project.publishedAt, locale) }}
+      </time>
+    </div>
 
-      <h3 class="project-title">{{ project.title }}</h3>
-
-      <ul v-if="project.topics" class="project-topics">
-        <li v-for="topic in project.topics" :key="topic" class="project-topic">
-          {{ topic }}
-        </li>
-      </ul>
-
-      <p v-else-if="isCompact && project.impact" class="project-summary">
-        {{ project.impact.result }}
+    <div v-else class="body">
+      <p class="meta">
+        <template v-if="project.locked">
+          <LockIcon /> {{ copy.projects.inProgressLabel }}
+        </template>
+        <time v-else-if="project.publishedAt" :datetime="project.publishedAt">
+          {{ formatShortDate(project.publishedAt, locale) }}
+        </time>
       </p>
 
-      <p v-else-if="project.impact" class="project-impact">
-        <span>
-          <strong>{{ copy.projects.problemLabel }}:</strong>
-          {{ project.impact.problem }}
-        </span>
-        <span>
-          <strong>{{ copy.projects.resultLabel }}:</strong>
-          {{ project.impact.result }}
-        </span>
+      <component :is="headingLevel" class="title">{{ project.title }}</component>
+
+      <p v-if="project.locked" class="text">
+        {{ project.topics?.join(', ') }}. {{ copy.projects.comingSoon }}.
       </p>
 
-      <RouterLink
-        v-if="isCompact && project.hasDetails && !project.locked"
-        :to="`/projetos/${project.slug}`"
-        class="project-inline-link"
-        :aria-label="`${copy.projects.viewProject}: ${project.title}`"
-      >
-        {{ copy.projects.viewProject }}
-        <PhArrowUpRight :size="12" aria-hidden="true" />
-      </RouterLink>
-
-      <div v-if="!isCompact" class="project-actions">
-        <RouterLink
-          v-if="project.hasDetails && !project.locked"
-          :to="`/projetos/${project.slug}`"
-          class="action-btn action-btn--demo"
-          :aria-label="`${copy.projects.viewProject}: ${project.title}`"
-        >
-          {{ copy.projects.viewProject }}
-          <PhArrowUpRight :size="12" aria-hidden="true" />
-        </RouterLink>
-
-        <a
-          v-if="project.repoUrl && !project.locked"
-          :href="project.repoUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="action-btn action-btn--external"
-        >
-          <PhGithubLogo :size="13" aria-hidden="true" />
-          {{ copy.projects.sourceCode }}
-        </a>
-
-        <span
-          v-if="
-            project.locked ||
-            (!project.hasDetails && !project.repoUrl)
-          "
-          class="action-btn action-btn--disabled"
-          aria-disabled="true"
-        >
-          <span aria-hidden="true">○</span>
-          {{ copy.projects.comingSoon }}
-        </span>
-      </div>
+      <template v-else-if="project.impact">
+        <p class="text">
+          <strong>{{ copy.projects.problemLabel }}:</strong> {{ project.impact.problem }}
+        </p>
+        <p class="text">
+          <strong>{{ copy.projects.resultLabel }}:</strong> {{ project.impact.result }}
+        </p>
+      </template>
     </div>
   </component>
 </template>
 
 <style scoped>
 .project-card {
-  position: relative;
-  width: 100%;
-  min-width: 0;
-  overflow: hidden;
   display: grid;
-  padding: 0;
+  overflow: hidden;
   color: inherit;
   background: var(--surface);
-  border: 0.5px solid var(--border);
-  border-radius: 20px;
-  font: inherit;
-  text-align: left;
-  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  text-decoration: none;
+  /* o zoom do hover usa `scale`, separado do `transform` da revelação,
+     para não herdar o atraso dela */
+  transition:
+    border-color 0.2s ease,
+    scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
 }
 
-.project-card:hover {
-  border-color: var(--border-strong);
-  transform: translateY(-2px);
-  box-shadow: 0 18px 44px rgb(20 28 23 / 7%);
+/* a capa abre como cortina, da esquerda para a direita, logo depois do card */
+.reveal .cover {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 1s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--reveal-delay) + 150ms);
 }
 
-.project-card--locked,
-.project-card--linked {
-  cursor: pointer;
+.reveal.is-visible .cover {
+  clip-path: inset(0);
 }
 
-.project-card--locked:active {
-  animation: locked-project-shake 0.36s ease-in-out;
+.project-card--rail {
+  grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+  min-height: 200px;
 }
 
-.project-card--locked:focus-visible {
-  outline: 2px solid var(--signal);
-  outline-offset: 4px;
+.project-card--large {
+  grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
 }
 
-.project-lock {
-  position: absolute;
-  z-index: 2;
-  top: 16px;
-  right: 16px;
-  width: 24px;
-  height: 24px;
+.project-card--row {
+  grid-template-columns: 280px minmax(0, 1fr);
+}
+
+.cover {
+  position: relative;
   display: grid;
   place-items: center;
-  color: var(--signal-text);
-  background: var(--surface);
-  border: 0.5px solid var(--border-strong);
-  border-radius: 7px;
-  box-shadow: 0 6px 18px rgb(20 28 23 / 8%);
-}
-
-.project-lock svg {
-  width: 13px;
-  height: 13px;
-  fill: none;
-  stroke: currentcolor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.7;
-}
-
-.project-card--featured {
-  grid-template-columns: minmax(160px, 34%) minmax(0, 1fr);
-  min-height: 286px;
-}
-
-.project-card--compact {
-  grid-template-columns: 116px minmax(0, 1fr);
-  min-height: 133px;
-}
-
-.project-cover {
-  min-width: 0;
   min-height: 100%;
-  overflow: hidden;
-  background: #111813;
+  color: var(--signal-text);
+  background: var(--signal-soft);
 }
 
-.project-cover img {
+.cover img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  display: block;
   object-fit: cover;
 }
 
-.project-cover-image--zoomed {
-  object-position: 54% 48%;
-  transform: scale(1.36);
-  transform-origin: 56% 48%;
+.cover .lock-icon {
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.6;
 }
 
-.project-card--featured .project-cover img {
-  object-position: center;
+.project-card--large .cover {
+  min-height: 300px;
 }
 
-.project-cover-fallback {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  min-height: 130px;
-  overflow: hidden;
-  background:
-    linear-gradient(rgb(255 255 255 / 3%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 3%) 1px, transparent 1px),
-    #111820;
-  background-size: 18px 18px;
+.project-card--row .cover {
+  min-height: 200px;
 }
 
-.fallback-line {
-  position: absolute;
-  left: 18px;
-  height: 2px;
-  border-radius: 99px;
-  background: #4a8bc1;
+.body {
+  padding: 20px 22px;
 }
 
-.fallback-line--one {
-  top: 38px;
-  width: 54px;
-}
-
-.fallback-line--two {
-  top: 54px;
-  width: 72px;
-  opacity: 0.7;
-}
-
-.fallback-line--three {
-  top: 70px;
-  width: 42px;
-  opacity: 0.5;
-}
-
-.fallback-alert {
-  position: absolute;
-  top: 52px;
-  right: 18px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #d36d5f;
-  box-shadow: 0 0 0 5px rgb(211 109 95 / 12%);
-}
-
-.project-body {
-  min-width: 0;
+.project-card--rail .body {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  gap: 6px;
+}
+
+/* a data fica sempre no pé do card, mesmo com frases de tamanhos diferentes */
+.rail-date {
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.project-card--large .body {
   padding: 28px;
 }
 
-.project-card--compact .project-body {
-  justify-content: center;
-  padding: 18px 20px;
-}
-
-.project-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.project-tag {
-  margin: 0;
-  color: var(--signal-text);
+.meta {
+  color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 500;
-  letter-spacing: 0.04em;
+  line-height: 1.4;
 }
 
-.project-card--compact .project-meta {
-  margin-bottom: 6px;
+.meta .lock-icon {
+  margin-right: 2px;
+  vertical-align: -1px;
 }
 
-.project-card--compact .project-tag {
-  font-size: 9px;
+.title {
+  margin: var(--space-2) 0 6px;
+  font-size: 19px;
+  transition: color 0.15s ease;
 }
 
-.project-status {
-  padding: 3px 7px;
-  color: var(--signal-text);
-  background: var(--signal-soft);
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  line-height: 1.2;
-}
-
-.project-title {
+.project-card--rail .title {
   margin: 0;
+  font-size: 18.5px;
+  line-height: 1.25;
+}
+
+.project-card--large .title {
+  font-size: 24px;
+}
+
+.text {
+  color: var(--text-secondary);
+  font-size: 15.5px;
+  line-height: 1.6;
+}
+
+.text + .text {
+  margin-top: 6px;
+}
+
+.text strong {
   color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 1.3;
-}
-
-.project-card--compact .project-title {
-  font-size: 14px;
-}
-
-.project-impact {
-  display: grid;
-  gap: 4px;
-  max-width: 560px;
-  margin: 14px 0 20px;
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1.55;
-}
-
-.project-impact strong {
-  color: var(--text-secondary);
   font-weight: 600;
 }
 
-.project-summary {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  margin: 7px 0 0;
-  color: var(--text-muted);
-  font-size: 11px;
-  line-height: 1.45;
+.project-card--locked {
+  cursor: default;
 }
 
-.project-inline-link {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  margin-top: 10px;
-  color: var(--signal-text);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.project-inline-link::after,
-.action-btn--demo::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-}
-
-.project-inline-link svg {
-  transition: transform 0.15s ease;
-}
-
-.project-inline-link:hover svg {
-  transform: translateX(3px);
-}
-
-.project-inline-link:focus-visible {
-  outline: 2px solid var(--signal);
-  outline-offset: 4px;
-  border-radius: 3px;
-}
-
-.project-topics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 14px 0 20px;
-  padding: 0;
-  list-style: none;
-}
-
-.project-topic {
-  padding: 6px 12px;
-  color: var(--text-secondary);
-  background: var(--surface);
-  border: 0.5px solid var(--border-strong);
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.2;
-}
-
-.project-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: auto;
-}
-
-.action-btn {
-  min-height: 34px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  color: var(--text-secondary);
-  background: var(--canvas);
-  border: 0.5px solid var(--border-strong);
-  border-radius: 8px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  text-decoration: none;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.action-btn--external {
-  position: relative;
-  z-index: 1;
-}
-
-a.action-btn:hover {
-  border-color: var(--signal);
-}
-
-@keyframes locked-project-shake {
-  0%,
-  100% {
-    transform: translateX(0);
+@media (hover: hover) {
+  a.project-card:hover {
+    border-color: var(--border-strong);
+    scale: 1.02;
   }
 
-  25% {
-    transform: translateX(-4px) rotate(-0.2deg);
+  /* dentro do trilho o zoom seria cortado pela área de rolagem */
+  a.project-card--rail:hover {
+    scale: none;
   }
 
-  50% {
-    transform: translateX(4px) rotate(0.2deg);
-  }
-
-  75% {
-    transform: translateX(-2px);
+  a.project-card:hover .title {
+    color: var(--signal-text);
   }
 }
 
-.action-btn:focus-visible {
-  outline: 2px solid var(--signal);
-  outline-offset: 3px;
-}
-
-.action-btn--demo {
-  color: var(--signal-text);
-  background: var(--signal-soft);
-  border-color: var(--signal);
-  font-weight: 600;
-}
-
-.action-btn--disabled {
-  opacity: 0.5;
-}
-
-@media (max-width: 1040px) {
-  .project-card--featured {
-    grid-template-columns: minmax(150px, 31%) minmax(0, 1fr);
+@media (max-width: 760px) {
+  .project-card--large,
+  .project-card--row {
+    grid-template-columns: 1fr;
   }
 
-  .project-body {
-    padding: 24px;
-  }
-}
-
-@media (max-width: 860px) {
-  .project-card--featured {
-    min-height: 270px;
+  .project-card--large .cover {
+    min-height: 200px;
   }
 
-  .project-card--compact {
-    min-height: 144px;
+  .project-card--row .cover {
+    min-height: 180px;
   }
 }
 
 @media (max-width: 640px) {
-  .project-card,
-  .project-card--featured,
-  .project-card--compact {
+  .project-card--rail {
     grid-template-columns: 1fr;
   }
 
-  .project-card--featured {
+  .project-card--rail .cover {
     min-height: 0;
-  }
-
-  .project-card--featured .project-cover {
-    min-height: 0;
-    aspect-ratio: 16 / 8;
-  }
-
-  .project-card--compact {
-    grid-template-columns: 94px minmax(0, 1fr);
-    min-height: 124px;
-  }
-
-  .project-body {
-    padding: 22px;
-  }
-
-  .project-card--compact .project-body {
-    padding: 16px;
-  }
-
-  .project-title {
-    font-size: 17px;
-  }
-
-  .project-actions {
-    margin-top: 4px;
+    aspect-ratio: 16 / 9;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .project-card,
-  .project-inline-link svg {
+  .title {
     transition: none;
   }
 
-  .project-card--locked:active {
-    animation: none;
+  a.project-card:hover {
+    scale: none;
   }
 }
 </style>

@@ -1,203 +1,157 @@
 <script setup lang="ts">
-import type { Container, ISourceOptions } from '@tsparticles/engine'
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 
-import { useTheme } from '@/composables/useTheme'
-import { getParticlesEngine } from '@/utils/particlesEngine'
+interface Bit {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  age: number
+  life: number
+  value: '0' | '1'
+  flipAt: number
+  flipped: boolean
+  highlighted: boolean
+  size: number
+}
 
-const TRAIL_ID = 'binary-cursor-trail'
-const EMISSION_INTERVAL = 65
-const CURSOR_TAIL_OFFSET = { x: 11, y: 17 }
+const MAX_BITS = 140
+const DISTANCE_PER_BIT = 18
 
-function getTrailColor() {
+const canvas = ref<HTMLCanvasElement | null>(null)
+
+let context: CanvasRenderingContext2D | null = null
+let bits: Bit[] = []
+let lastPointer: { x: number; y: number } | null = null
+let travelled = 0
+let running = false
+
+const canAnimate = () =>
+  window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+  !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+  !document.hidden
+
+function resize() {
+  if (!canvas.value || !context) return
+  const ratio = Math.min(window.devicePixelRatio || 1, 2)
+  canvas.value.width = window.innerWidth * ratio
+  canvas.value.height = window.innerHeight * ratio
+  context.setTransform(ratio, 0, 0, ratio, 0, 0)
+}
+
+function addBit(x: number, y: number, vx: number, vy: number) {
+  if (bits.length >= MAX_BITS) bits.shift()
+
+  bits.push({
+    x,
+    y,
+    vx,
+    vy,
+    age: 0,
+    life: 900 + Math.random() * 700,
+    value: Math.random() < 0.5 ? '0' : '1',
+    flipAt: 0.35 + Math.random() * 0.3,
+    flipped: false,
+    highlighted: Math.random() < 0.18,
+    size: 10 + Math.random() * 4
+  })
+}
+
+function draw() {
+  const ctx = context
+  if (!ctx) return
+
   const styles = getComputedStyle(document.documentElement)
-  return styles.getPropertyValue('--text-muted').trim() || '#777a74'
+  const muted = styles.getPropertyValue('--text-muted').trim()
+  const signal = styles.getPropertyValue('--signal').trim()
+
+  ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
+
+  bits = bits.filter((bit) => {
+    bit.age += 16
+    bit.x += bit.vx
+    bit.y += bit.vy
+    bit.vy += 0.012
+    bit.vx *= 0.98
+
+    const progress = bit.age / bit.life
+    if (progress >= 1) return false
+
+    if (!bit.flipped && progress > bit.flipAt) {
+      bit.value = bit.value === '0' ? '1' : '0'
+      bit.flipped = true
+    }
+
+    const fade = progress < 0.1 ? progress / 0.1 : 1 - progress
+    ctx.globalAlpha = fade * (bit.highlighted ? 0.9 : 0.6)
+    ctx.fillStyle = bit.highlighted ? signal : muted
+    ctx.font = `500 ${bit.size}px 'JetBrains Mono', monospace`
+    ctx.fillText(bit.value, bit.x, bit.y)
+    return true
+  })
+
+  ctx.globalAlpha = 1
+
+  if (bits.length && !document.hidden) {
+    requestAnimationFrame(draw)
+  } else {
+    running = false
+  }
 }
 
-function getTrailOpacity() {
-  return document.documentElement.dataset.theme === 'dark' ? 0.62 : 0.86
+function start() {
+  if (running) return
+  running = true
+  requestAnimationFrame(draw)
 }
 
-function createOptions(): ISourceOptions {
-  return {
-    detectRetina: true,
-    fpsLimit: 45,
-    fullScreen: false,
-    pauseOnBlur: true,
-    pauseOnOutsideViewport: false,
-    resize: {
-      delay: 0.3,
-      enable: true
-    },
-    particles: {
-      move: {
-        direction: 'none',
-        enable: true,
-        outModes: {
-          default: 'destroy'
-        },
-        speed: {
-          min: 0.08,
-          max: 0.24
-        },
-        straight: false
-      },
-      number: {
-        value: 0
-      },
-      opacity: {
-        value: {
-          min: 0.1,
-          max: getTrailOpacity()
-        },
-        animation: {
-          destroy: 'min',
-          enable: true,
-          mode: 'decrease',
-          speed: 0.55,
-          startValue: 'max',
-          sync: true
-        }
-      },
-      paint: {
-        fill: {
-          color: {
-            value: getTrailColor()
-          },
-          enable: true,
-          opacity: 0.95
-        }
-      },
-      shape: {
-        type: 'text',
-        options: {
-          text: {
-            font: 'JetBrains Mono',
-            style: '',
-            value: ['0', '1'],
-            weight: '500'
-          }
-        }
-      },
-      size: {
-        value: {
-          min: 4,
-          max: 6
-        }
-      }
+// Quanto mais rápido o mouse, mais bits saem.
+function onMove(event: MouseEvent) {
+  if (!canAnimate()) return
+
+  if (lastPointer) {
+    travelled += Math.hypot(event.clientX - lastPointer.x, event.clientY - lastPointer.y)
+
+    while (travelled > DISTANCE_PER_BIT) {
+      travelled -= DISTANCE_PER_BIT
+      addBit(
+        event.clientX + 10 + Math.random() * 6,
+        event.clientY + 16 + Math.random() * 6,
+        (Math.random() - 0.5) * 0.5,
+        -0.15 - Math.random() * 0.25
+      )
     }
   }
+
+  lastPointer = { x: event.clientX, y: event.clientY }
+  start()
 }
-
-const { theme } = useTheme()
-const isEnabled = ref(false)
-const trailElement = ref<HTMLDivElement>()
-
-let container: Container | undefined
-let finePointerQuery: MediaQueryList | undefined
-let reducedMotionQuery: MediaQueryList | undefined
-let renderRequest = 0
-let lastEmission = 0
-
-function destroyTrail() {
-  renderRequest += 1
-  container?.destroy()
-  container = undefined
-  lastEmission = 0
-}
-
-async function renderTrail() {
-  const currentRequest = ++renderRequest
-  container?.destroy()
-  container = undefined
-
-  const engine = await getParticlesEngine()
-
-  if (currentRequest !== renderRequest || !isEnabled.value || !trailElement.value) return
-
-  container = await engine.load({
-    element: trailElement.value,
-    id: TRAIL_ID,
-    options: createOptions()
-  })
-}
-
-function updateAvailability() {
-  isEnabled.value = Boolean(finePointerQuery?.matches && !reducedMotionQuery?.matches)
-}
-
-function emitBit(event: MouseEvent) {
-  if (!container) return
-
-  const now = performance.now()
-  if (now - lastEmission < EMISSION_INTERVAL) return
-
-  const canvas = container.canvas.domElement
-  if (!canvas) return
-
-  const bounds = canvas.getBoundingClientRect()
-  const pixelRatio = container.retina.pixelRatio
-
-  container.particles.push(1, {
-    x: (event.clientX - bounds.left + CURSOR_TAIL_OFFSET.x) * pixelRatio,
-    y: (event.clientY - bounds.top + CURSOR_TAIL_OFFSET.y) * pixelRatio
-  })
-
-  lastEmission = now
-}
-
-watch(isEnabled, (enabled) => {
-  if (!enabled) {
-    destroyTrail()
-    return
-  }
-
-  void renderTrail()
-}, { flush: 'post' })
-
-watch(theme, () => {
-  if (isEnabled.value) void renderTrail()
-})
 
 onMounted(() => {
-  finePointerQuery = window.matchMedia('(hover: hover) and (pointer: fine)')
-  reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-
-  finePointerQuery.addEventListener('change', updateAvailability)
-  reducedMotionQuery.addEventListener('change', updateAvailability)
-  window.addEventListener('mousemove', emitBit, { passive: true })
-  updateAvailability()
+  context = canvas.value?.getContext('2d') ?? null
+  resize()
+  window.addEventListener('resize', resize)
+  window.addEventListener('mousemove', onMove, { passive: true })
 })
 
 onBeforeUnmount(() => {
-  finePointerQuery?.removeEventListener('change', updateAvailability)
-  reducedMotionQuery?.removeEventListener('change', updateAvailability)
-  window.removeEventListener('mousemove', emitBit)
-  destroyTrail()
+  window.removeEventListener('resize', resize)
+  window.removeEventListener('mousemove', onMove)
+  bits = []
 })
 </script>
 
 <template>
-  <div
-    v-if="isEnabled"
-    :id="TRAIL_ID"
-    ref="trailElement"
-    class="binary-cursor-trail"
-    aria-hidden="true"
-  />
+  <canvas ref="canvas" class="binary-trail" aria-hidden="true" />
 </template>
 
 <style scoped>
-.binary-cursor-trail {
+.binary-trail {
   position: fixed;
   inset: 0;
   z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.binary-cursor-trail :deep(canvas) {
-  display: block;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 </style>

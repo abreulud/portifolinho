@@ -1,17 +1,3 @@
-export interface ProfileStat {
-  value: string
-  label: string
-}
-
-export interface SocialLink {
-  label: string
-  href: string
-  glyph?: string
-  brand?: 'github' | 'linkedin'
-  primary?: boolean
-  download?: string
-}
-
 export type PostCategory =
   | 'ctf'
   | 'web-security'
@@ -24,9 +10,8 @@ export interface Post {
   title: string
   excerpt: string
   category: PostCategory
+  // 'AAAA-MM-DD' ou só 'AAAA-MM'
   publishedAt?: string
-  readingTimeMinutes?: number
-  featured?: boolean
   hasDetails?: boolean
   locked?: boolean
   placeholder?: boolean
@@ -35,11 +20,14 @@ export interface Post {
 export interface ExperienceEntry {
   slug: string
   period: string
+  duration: string
   company: string
   location?: string
   role: string
   description: string
   skills: string[]
+  // Fica escondido do site enquanto estiver vazio.
+  achievements?: string[]
 }
 
 export interface ToolboxColumn {
@@ -57,8 +45,9 @@ export interface ProjectImpact {
 export interface Project {
   slug: string
   index: string
-  tag: string
   title: string
+  // frase curta que aparece no card da home
+  summary?: string
   impact?: ProjectImpact
   topics?: string[]
   publishedAt?: string
@@ -67,7 +56,6 @@ export interface Project {
   status: ProjectStatus
   coverImage?: string
   coverAlt?: string
-  coverZoom?: boolean
   detailImage?: string
   detailImageAlt?: string
   hasDetails?: boolean

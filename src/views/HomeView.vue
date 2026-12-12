@@ -1,106 +1,42 @@
 <script setup lang="ts">
-import { PhArrowRight } from '@phosphor-icons/vue'
-import { computed } from 'vue'
-
 import BinaryCursorTrail from '@/components/BinaryCursorTrail.vue'
 import HeroSection from '@/components/HeroSection.vue'
+import LatestWriteups from '@/components/LatestWriteups.vue'
 import ProjectShowcase from '@/components/ProjectShowcase.vue'
-import PublicationList from '@/components/PublicationList.vue'
-import ScrollHint from '@/components/ScrollHint.vue'
-import SectionHeader from '@/components/SectionHeader.vue'
 import { useLocale } from '@/composables/useLocale'
 
 const { copy } = useLocale()
-const homePublications = computed(() => copy.value.posts.items.slice(0, 2))
 </script>
 
 <template>
   <main>
     <BinaryCursorTrail />
     <HeroSection />
-    <ScrollHint />
 
-    <section id="projetos">
-      <SectionHeader
-        :eyebrow="copy.projects.eyebrow"
+    <section class="home-section home-section--projects">
+      <ProjectShowcase
+        :projects="copy.projects.items"
         :title="copy.projects.sectionTitle"
+        link-to="/projetos"
+        :link-label="copy.projects.viewAllProjects"
       />
-
-      <ProjectShowcase :projects="copy.projects.items" />
-
-      <router-link to="/projetos" class="projects-see-all">
-        {{ copy.projects.viewAllProjects }}
-        <PhArrowRight :size="14" aria-hidden="true" />
-      </router-link>
     </section>
 
-    <section id="blog" class="posts-section">
-      <SectionHeader
-        :eyebrow="copy.posts.eyebrow"
-        :title="copy.posts.sectionTitle"
-      />
-
-      <PublicationList :posts="homePublications" archive-link="/blog" />
-
-      <router-link to="/blog" class="publications-see-all">
-        {{ copy.posts.viewAllPosts }}
-        <PhArrowRight :size="14" aria-hidden="true" />
-      </router-link>
+    <section class="home-section home-section--writeups">
+      <LatestWriteups :posts="copy.posts.items" />
     </section>
   </main>
 </template>
 
 <style scoped>
-#projetos {
-  margin-top: 70px;
+/* a apresentação já ocupa a primeira tela; um respiro curto basta para os
+   projetos começarem logo abaixo da dobra */
+.home-section--projects {
+  margin-top: clamp(24px, 3vw, 40px);
 }
 
-.posts-section {
-  margin-top: 64px;
-}
-
-.projects-see-all,
-.publications-see-all {
-  width: fit-content;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 28px auto 0;
-  padding: 6px 4px;
-  color: var(--signal-text);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-decoration: none;
-  transition: gap 0.2s ease, color 0.2s ease;
-}
-
-.projects-see-all:hover,
-.publications-see-all:hover {
-  gap: 12px;
-  color: var(--signal);
-}
-
-.projects-see-all:focus-visible,
-.publications-see-all:focus-visible {
-  outline: 2px solid var(--signal);
-  outline-offset: 5px;
-  border-radius: 4px;
-}
-
-@media (max-width: 640px) {
-  .projects-see-all {
-    margin-top: 22px;
-  }
-
-  .publications-see-all {
-    margin-top: 24px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .projects-see-all,
-  .publications-see-all {
-    transition: none;
-  }
+/* mais respiro entre projetos e write-ups do que entre as outras seções */
+.home-section--writeups {
+  margin-top: clamp(104px, 13vw, 152px);
 }
 </style>

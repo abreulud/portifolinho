@@ -9,14 +9,14 @@ function isLocale(value: string | null): value is Locale {
   return SUPPORTED_LOCALES.includes(value as Locale)
 }
 
+// Navegador em português abre em PT; qualquer outro idioma abre em EN.
 function getInitialLocale(): Locale {
-  if (typeof window === 'undefined') return 'pt'
+  if (typeof window === 'undefined') return 'en'
 
   const savedLocale = window.localStorage.getItem(STORAGE_KEY)
   if (isLocale(savedLocale)) return savedLocale
 
-  const browserLocale = window.navigator.language.slice(0, 2)
-  return isLocale(browserLocale) ? browserLocale : 'pt'
+  return window.navigator.language.toLowerCase().startsWith('pt') ? 'pt' : 'en'
 }
 
 const currentLocale = ref<Locale>(getInitialLocale())
@@ -26,6 +26,9 @@ watch(
   (locale) => {
     if (typeof document !== 'undefined') {
       document.documentElement.lang = localeCodes[locale]
+      document
+        .querySelector('meta[name="description"]')
+        ?.setAttribute('content', messages[locale].meta.description)
     }
 
     if (typeof window !== 'undefined') {

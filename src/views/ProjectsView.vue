@@ -1,76 +1,36 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import ProjectArchiveCard from '@/components/ProjectArchiveCard.vue'
-import ScrambleName from '@/components/ScrambleName.vue'
+import PageHeader from '@/components/PageHeader.vue'
+import ProjectCard from '@/components/ProjectCard.vue'
+import { sortByIndex } from '@/content/projects'
 import { useLocale } from '@/composables/useLocale'
 
 const { copy } = useLocale()
-const orderedProjects = computed(() =>
-  [...copy.value.projects.items].sort((firstProject, secondProject) =>
-    firstProject.index.localeCompare(secondProject.index)
-  )
-)
+const projects = computed(() => sortByIndex(copy.value.projects.items))
 </script>
 
 <template>
-  <main class="projects-page">
-    <header class="projects-header">
-      <p class="projects-eyebrow">{{ copy.projects.pageEyebrow }}</p>
-      <div class="projects-title">
-        <ScrambleName
-          :key="copy.projects.pageTitle"
-          :text="copy.projects.pageTitle"
-        />
-      </div>
-    </header>
+  <main>
+    <PageHeader :title="copy.projects.pageTitle" :intro="copy.projects.pageIntro" />
 
-    <section class="projects-archive" :aria-label="copy.projects.sectionTitle">
-      <ProjectArchiveCard
-        v-for="(project, index) in orderedProjects"
+    <div class="project-list">
+      <ProjectCard
+        v-for="(project, index) in projects"
         :key="project.slug"
         :project="project"
-        :featured="index === 0"
+        :variant="index === 0 ? 'large' : 'row'"
+        heading-level="h2"
+        :reveal-delay="index * 90"
       />
-    </section>
+    </div>
   </main>
 </template>
 
 <style scoped>
-.projects-page {
-  position: relative;
-  padding-top: 72px;
-}
-
-.projects-header {
-  max-width: 780px;
-  margin-bottom: 38px;
-}
-
-.projects-eyebrow {
-  margin-bottom: 18px;
-  color: var(--signal-text);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-}
-
-.projects-title {
-  margin-bottom: 22px;
-}
-
-.projects-archive {
+.project-list {
   display: grid;
-  gap: 20px;
-}
-
-@media (max-width: 640px) {
-  .projects-page {
-    padding-top: 48px;
-  }
-
-  .projects-header {
-    margin-bottom: 30px;
-  }
+  gap: var(--space-4);
+  margin-top: 40px;
 }
 </style>

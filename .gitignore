@@ -16,3 +16,12 @@ dist-ssr
 
 # sistema
 .DS_Store
+
+# arquivos de ferramentas de IA, ficam só na minha máquina
+.claude/
+CLAUDE.md
+DESIGN.md
+STRIX_INSTRUCTIONS.md
+.codex-tmp-repos/
+outputs/
+tmp/
