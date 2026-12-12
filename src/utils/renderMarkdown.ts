@@ -1,7 +1,8 @@
 import MarkdownIt from 'markdown-it'
 
+// html ligado porque os .md são escritos por mim e alguns têm gráficos e diagramas em HTML
 const markdown = new MarkdownIt({
-  html: false,
+  html: true,
   linkify: true,
   typographer: true
 })

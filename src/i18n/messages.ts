@@ -54,6 +54,7 @@ export interface SiteMessages {
     minutesLeft: string
     finished: string
     end: string
+    sections: string
   }
   footer: {
     title: string
@@ -185,7 +186,8 @@ export const messages: Record<Locale, SiteMessages> = {
       onThisPage: 'Nesta página',
       minutesLeft: 'min restantes',
       finished: 'leitura concluída',
-      end: 'fim'
+      end: 'fim',
+      sections: 'seções'
     },
     footer: {
       title: 'Contato',
@@ -265,8 +267,34 @@ export const messages: Record<Locale, SiteMessages> = {
       nextProjects: 'Próximos projetos',
       items: [
         {
-          slug: 'modelagem-computacional',
+          slug: 'proxy-tls-pos-quantico',
           index: '01',
+          title: 'Proxy TLS pós‑quântico com autenticação mútua',
+          summary:
+            'Adaptei o Ghostunnel para usar ML-KEM e ML-DSA nas duas pontas e medi o custo contra RSA e ECC.',
+          impact: {
+            problem:
+              'os algoritmos de chave pública usados hoje não resistem a um computador quântico grande o bastante.',
+            result:
+              'Meu TCC: um túnel TLS 1.3 entre duas máquinas em que a troca de chaves e os certificados das duas pontas usam os algoritmos pós-quânticos padronizados pelo NIST em 2024. Depois de fazer funcionar, comparei com duas configurações clássicas.'
+          },
+          topics: ['Go 1.27', 'Ghostunnel', 'OpenSSL 3.6', 'TLS 1.3', 'ML-KEM', 'ML-DSA', 'Wireshark'],
+          publishedAt: '2026-12-10',
+          status: 'live',
+          coverImage: '/project-media/proxy-tls-pos-quantico/capa-codigo.png',
+          coverAlt: 'Trecho do git diff com a mudança na configuração TLS do Ghostunnel.',
+          coverPosition: '0% 40%',
+          detailImage: '/project-media/proxy-tls-pos-quantico/tunel-poster.jpg',
+          detailVideo: '/project-media/proxy-tls-pos-quantico/tunel.mp4',
+          detailImageAlt:
+            'Gravação dos quatro terminais: o cliente envia uma mensagem pelo túnel, o servidor recebe e responde.',
+          detailCaption:
+            'O túnel funcionando: a mensagem do cliente chega ao servidor e a resposta volta, com os registros dos dois Ghostunnel ao lado.',
+          hasDetails: true
+        },
+        {
+          slug: 'modelagem-computacional',
+          index: '02',
           title: 'Modelagem computacional do consumo de energia',
           summary: 'Agrupa bairros de Salvador pelo perfil de consumo de energia usando K-Means.',
           impact: {
@@ -286,7 +314,7 @@ export const messages: Record<Locale, SiteMessages> = {
         },
         {
           slug: 'guitar-desktop',
-          index: '02',
+          index: '03',
           title: 'Guitar Desktop',
           summary: 'Um desktop retrô no estilo Windows XP para gravar guitarra com backing tracks.',
           impact: {
@@ -301,14 +329,6 @@ export const messages: Record<Locale, SiteMessages> = {
           coverImage: '/project-media/guitar-desktop/desktop.webp',
           coverAlt: 'Guitar Desktop com webcam, player, anotações, arquivos e cifras abertas.',
           hasDetails: true
-        },
-        {
-          slug: 'projeto-conclusao-ciencia-computacao',
-          index: '03',
-          title: 'Projeto de Conclusão de Ciência da Computação',
-          topics: ['Criptografia', 'Proxy', 'TLS'],
-          status: 'in-progress',
-          locked: true
         }
       ]
     }
@@ -383,7 +403,8 @@ export const messages: Record<Locale, SiteMessages> = {
       onThisPage: 'On this page',
       minutesLeft: 'min left',
       finished: 'finished reading',
-      end: 'end'
+      end: 'end',
+      sections: 'sections'
     },
     footer: {
       title: 'Contact',
@@ -463,8 +484,34 @@ export const messages: Record<Locale, SiteMessages> = {
       nextProjects: 'Next projects',
       items: [
         {
-          slug: 'modelagem-computacional',
+          slug: 'proxy-tls-pos-quantico',
           index: '01',
+          title: 'Post‑quantum TLS proxy with mutual authentication',
+          summary:
+            'I adapted Ghostunnel to use ML-KEM and ML-DSA on both ends and measured the cost against RSA and ECC.',
+          impact: {
+            problem:
+              'the public-key algorithms in use today would not hold up against a large enough quantum computer.',
+            result:
+              'My capstone project: a TLS 1.3 tunnel between two machines where the key exchange and the certificates on both ends use the post-quantum algorithms NIST standardized in 2024. Once it worked, I compared it with two classical setups.'
+          },
+          topics: ['Go 1.27', 'Ghostunnel', 'OpenSSL 3.6', 'TLS 1.3', 'ML-KEM', 'ML-DSA', 'Wireshark'],
+          publishedAt: '2026-12-10',
+          status: 'live',
+          coverImage: '/project-media/proxy-tls-pos-quantico/capa-codigo.png',
+          coverAlt: "Snippet of the git diff with the change to Ghostunnel's TLS configuration.",
+          coverPosition: '0% 40%',
+          detailImage: '/project-media/proxy-tls-pos-quantico/tunel-poster.jpg',
+          detailVideo: '/project-media/proxy-tls-pos-quantico/tunel.mp4',
+          detailImageAlt:
+            'Recording of the four terminals: the client sends a message through the tunnel, and the server receives it and replies.',
+          detailCaption:
+            "The tunnel working: the client's message reaches the server and the reply comes back, with both Ghostunnel logs alongside.",
+          hasDetails: true
+        },
+        {
+          slug: 'modelagem-computacional',
+          index: '02',
           title: 'Computational modeling of energy consumption',
           summary: 'Groups Salvador neighborhoods by energy consumption profile using K-Means.',
           impact: {
@@ -484,7 +531,7 @@ export const messages: Record<Locale, SiteMessages> = {
         },
         {
           slug: 'guitar-desktop',
-          index: '02',
+          index: '03',
           title: 'Guitar Desktop',
           summary: 'A retro Windows XP style desktop for recording guitar over backing tracks.',
           impact: {
@@ -499,14 +546,6 @@ export const messages: Record<Locale, SiteMessages> = {
           coverImage: '/project-media/guitar-desktop/desktop.webp',
           coverAlt: 'Guitar Desktop with webcam, player, notes, files and guitar tabs open.',
           hasDetails: true
-        },
-        {
-          slug: 'computer-science-capstone-project',
-          index: '03',
-          title: 'Computer Science Capstone Project',
-          topics: ['Cryptography', 'Proxy', 'TLS'],
-          status: 'in-progress',
-          locked: true
         }
       ]
     }

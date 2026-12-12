@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import ArticleBody from '@/components/ArticleBody.vue'
@@ -43,6 +43,19 @@ const imageAlt = computed(
   () => project.value?.detailImageAlt ?? project.value?.coverAlt ?? ''
 )
 
+// O vídeo só toca sozinho se a pessoa não pediu menos movimento; senão fica a imagem parada.
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const video = ref<HTMLVideoElement | null>(null)
+
+function playVideo() {
+  if (!video.value || reduceMotion) return
+  video.value.muted = true
+  video.value.play().catch(() => {})
+}
+
+onMounted(playVideo)
+watch(() => project.value?.detailVideo, playVideo, { flush: 'post' })
+
 usePageTitle(computed(() => project.value?.title ?? copy.value.projects.notFoundTitle))
 </script>
 
@@ -55,6 +68,7 @@ usePageTitle(computed(() => project.value?.title ?? copy.value.projects.notFound
         :meta="meta"
         :title="project.title"
         :lead="project.impact?.result"
+        :tags="project.topics"
       >
         <a
           v-if="project.repoUrl"
@@ -77,7 +91,21 @@ usePageTitle(computed(() => project.value?.title ?? copy.value.projects.notFound
       </DetailHeader>
 
       <figure v-if="image" class="detail-figure">
-        <img :src="image" :alt="imageAlt" decoding="async" />
+        <div class="detail-media">
+          <video
+            v-if="project.detailVideo && !reduceMotion"
+            ref="video"
+            :src="project.detailVideo"
+            :poster="image"
+            :aria-label="imageAlt"
+            muted
+            loop
+            playsinline
+            preload="auto"
+          />
+          <img v-else :src="image" :alt="imageAlt" decoding="async" />
+        </div>
+        <figcaption v-if="project.detailCaption">{{ project.detailCaption }}</figcaption>
       </figure>
 
       <ArticleBody :html="article.html" :sections="article.sections" :minutes="minutes" />
@@ -130,9 +158,7 @@ usePageTitle(computed(() => project.value?.title ?? copy.value.projects.notFound
   }
 }
 
-/* proporção fixa para a página não pular quando a imagem carrega */
 .detail-figure {
-  aspect-ratio: 16 / 9;
   margin-top: 36px;
   overflow: hidden;
   background: var(--surface);
@@ -140,10 +166,23 @@ usePageTitle(computed(() => project.value?.title ?? copy.value.projects.notFound
   border-radius: var(--radius-card);
 }
 
-.detail-figure img {
+/* proporção fixa para a página não pular quando a imagem carrega */
+.detail-media {
+  aspect-ratio: 16 / 9;
+}
+
+.detail-media img,
+.detail-media video {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: contain;
+}
+
+.detail-figure figcaption {
+  padding: 12px var(--space-4);
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  font-size: 13.5px;
 }
 </style>

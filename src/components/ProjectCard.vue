@@ -53,6 +53,7 @@ function handleClick() {
         alt=""
         loading="lazy"
         decoding="async"
+        :style="project.coverPosition ? { objectPosition: project.coverPosition } : undefined"
       />
       <LockIcon v-else />
     </div>

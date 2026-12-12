@@ -19,9 +19,11 @@ const activeIndex = ref(0)
 const activeId = ref('')
 const progress = ref(0)
 const isListOpen = ref(false)
+const isBarVisible = ref(false)
 const marker = ref({ top: 0, height: 0 })
 
 let frame = 0
+let barsObserver: IntersectionObserver | null = null
 
 const activeLabel = computed(() => {
   const section = props.sections[activeIndex.value]
@@ -63,6 +65,10 @@ function update() {
   const readable = Math.max(1, box.height - window.innerHeight + line)
   progress.value = Math.min(1, Math.max(0, (line - box.top) / readable))
 
+  // no celular a barra do topo só aparece enquanto o texto está sendo lido
+  isBarVisible.value = box.top < 56 && box.bottom > window.innerHeight * 0.4
+  if (!isBarVisible.value) isListOpen.value = false
+
   nextTick(moveMarker)
 }
 
@@ -85,12 +91,37 @@ function goTo(id: string) {
   isListOpen.value = false
 }
 
+// Gráficos de barras começam vazios e enchem uma vez quando chegam na tela.
+function setupBars() {
+  barsObserver?.disconnect()
+  const charts = prose.value?.querySelectorAll<HTMLElement>('.bars')
+  if (!charts?.length) return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+  barsObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return
+        entry.target.classList.add('is-filled')
+        barsObserver?.unobserve(entry.target)
+      })
+    },
+    { threshold: 0.6 }
+  )
+
+  charts.forEach((chart) => {
+    chart.classList.add('will-fill')
+    barsObserver?.observe(chart)
+  })
+}
+
 function closeOnEscape(event: KeyboardEvent) {
   if (event.key === 'Escape') isListOpen.value = false
 }
 
 onMounted(() => {
   update()
+  setupBars()
   window.addEventListener('scroll', scheduleUpdate, { passive: true })
   window.addEventListener('resize', scheduleUpdate)
   window.addEventListener('keydown', closeOnEscape)
@@ -101,9 +132,17 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', scheduleUpdate)
   window.removeEventListener('keydown', closeOnEscape)
   cancelAnimationFrame(frame)
+  barsObserver?.disconnect()
 })
 
-watch(() => props.html, () => nextTick(update))
+watch(
+  () => props.html,
+  () =>
+    nextTick(() => {
+      update()
+      setupBars()
+    })
+)
 </script>
 
 <template>
@@ -159,7 +198,7 @@ watch(() => props.html, () => nextTick(update))
     </aside>
 
     <div class="article-main">
-      <div v-if="sections.length" class="toc-bar">
+      <div v-if="sections.length" class="toc-bar" :class="{ 'is-visible': isBarVisible }">
         <button
           type="button"
           class="toc-bar-toggle"
@@ -199,15 +238,18 @@ watch(() => props.html, () => nextTick(update))
         </span>
       </div>
 
-      <!-- No celular o índice recolhido passa despercebido, então a lista também aparece aqui. -->
-      <nav v-if="sections.length" class="toc-inline" :aria-label="copy.article.onThisPage">
-        <h2>{{ copy.article.onThisPage }}</h2>
+      <!-- No celular o índice fica numa linha só, e abre quando a pessoa quiser. -->
+      <details v-if="sections.length" class="toc-inline">
+        <summary>
+          {{ copy.article.onThisPage }}
+          <span class="toc-inline-count">{{ sections.length }} {{ copy.article.sections }}</span>
+        </summary>
         <ol>
           <li v-for="section in sections" :key="section.id">
             <a :href="`#${section.id}`" @click.prevent="goTo(section.id)">{{ section.label }}</a>
           </li>
         </ol>
-      </nav>
+      </details>
 
       <article ref="prose" class="prose" v-html="html" />
     </div>
@@ -443,13 +485,327 @@ watch(() => props.html, () => nextTick(update))
   border-top: 1px solid var(--border);
 }
 
+/* Figuras escritas em HTML dentro dos .md: tabelas, diagrama de arquitetura e barras */
+.prose :deep(.tblwrap) {
+  margin: 6px 0 18px;
+  overflow-x: auto;
+}
+
+.prose :deep(.tblwrap table) {
+  display: table;
+  width: 100%;
+}
+
+.prose :deep(th) {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.prose :deep(td) {
+  vertical-align: top;
+}
+
+.prose :deep(table.num td:first-child) {
+  white-space: nowrap;
+}
+
+.prose :deep(table.num td:not(:first-child)),
+.prose :deep(table.num th:not(:first-child)) {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.prose :deep(.src) {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.prose :deep(.arch) {
+  margin: 8px 0 26px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  container-type: inline-size;
+}
+
+.prose :deep(.arch-grid) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(104px, 1.1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'l1 . l2'
+    'a1 . a2'
+    't1 . t2'
+    'p1 tun p2';
+}
+
+.prose :deep(.arch .vm) {
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+}
+
+.prose :deep(.arch .vm1) {
+  grid-area: l1-start / l1-start / p1-end / p1-end;
+}
+
+.prose :deep(.arch .vm2) {
+  grid-area: l2-start / l2-start / p2-end / p2-end;
+}
+
+.prose :deep(.arch .vm-l) {
+  padding: 10px 14px 8px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.prose :deep(.arch .l1) { grid-area: l1; }
+.prose :deep(.arch .l2) { grid-area: l2; }
+.prose :deep(.arch .a1) { grid-area: a1; }
+.prose :deep(.arch .a2) { grid-area: a2; }
+.prose :deep(.arch .t1) { grid-area: t1; }
+.prose :deep(.arch .t2) { grid-area: t2; }
+.prose :deep(.arch .p1) { grid-area: p1; }
+.prose :deep(.arch .p2) { grid-area: p2; }
+
+.prose :deep(.arch .node) {
+  display: grid;
+  gap: 1px;
+  margin: 0 12px;
+  padding: 9px 10px;
+  background: var(--canvas);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.prose :deep(.arch .p1),
+.prose :deep(.arch .p2) {
+  margin-bottom: 12px;
+}
+
+.prose :deep(.arch .node b) {
+  color: var(--ink);
+}
+
+.prose :deep(.arch .node span) {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.prose :deep(.arch .node.proxy) {
+  border-color: var(--signal);
+}
+
+.prose :deep(.arch .vlink) {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  color: var(--text-muted);
+  /* linha tracejada vertical com uma faixa da cor do fundo atrás do texto */
+  background:
+    linear-gradient(var(--surface), var(--surface)) center / 100% 1.4em no-repeat,
+    repeating-linear-gradient(var(--border-strong) 0 4px, transparent 4px 8px) center / 1px 100%
+      no-repeat;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.prose :deep(.arch .tunnel) {
+  grid-area: tun;
+  align-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 0 -12px 12px;
+  color: var(--signal-text);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.prose :deep(.arch .tunnel i) {
+  display: block;
+  width: 100%;
+  height: 3px;
+  background: var(--signal);
+  border-radius: 2px;
+}
+
+.prose :deep(.arch .tunnel small) {
+  color: var(--text-muted);
+  font: inherit;
+}
+
+.prose :deep(.arch-ca) {
+  max-width: 420px;
+  margin: 16px auto 0;
+  padding: 10px 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.prose :deep(.arch-ca b) {
+  display: block;
+  color: var(--ink);
+}
+
+.prose :deep(.arch-ca span) {
+  color: var(--text-muted);
+}
+
+/* diagrama estreito: as duas máquinas ficam uma embaixo da outra */
+@container (max-width: 440px) {
+  .prose :deep(.arch-grid) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'l1' 'a1' 't1' 'p1' 'tun' 'l2' 'p2' 't2' 'a2';
+  }
+
+  .prose :deep(.arch .vm2) {
+    grid-area: l2-start / l2-start / a2-end / a2-end;
+  }
+
+  .prose :deep(.arch .tunnel) {
+    grid-template-columns: auto 3px auto;
+    align-items: center;
+    justify-content: center;
+    column-gap: 12px;
+    margin: 0;
+    padding: 14px 0;
+  }
+
+  .prose :deep(.arch .tunnel i) {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    width: 3px;
+    height: 56px;
+  }
+
+  .prose :deep(.arch .tunnel span) {
+    grid-column: 1;
+    text-align: right;
+  }
+
+  .prose :deep(.arch .tunnel small) {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    text-align: left;
+  }
+
+  .prose :deep(.arch .p2) {
+    margin-bottom: 0;
+  }
+
+  .prose :deep(.arch .a2) {
+    margin-bottom: 12px;
+  }
+}
+
+.prose :deep(.bars) {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 14px;
+}
+
+.prose :deep(.bars figcaption) {
+  margin: 0 0 4px;
+}
+
+.prose :deep(.bar-row) {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 76px;
+  align-items: center;
+  gap: 12px;
+  font-size: 14.5px;
+}
+
+.prose :deep(.bar-row .bl) {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.prose :deep(.bar-row .bt) {
+  height: 14px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--border) 60%, transparent);
+  border-radius: 4px;
+}
+
+.prose :deep(.bar-row .bt i) {
+  display: block;
+  height: 100%;
+  background: var(--text-muted);
+  border-radius: 0 4px 4px 0;
+  opacity: 0.55;
+}
+
+.prose :deep(.bar-row.is-pqc .bt i) {
+  background: var(--signal);
+  opacity: 1;
+}
+
+.prose :deep(.bar-row.is-pqc .bl) {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.prose :deep(.bar-row .bv) {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* barras enchendo: clip-path em vez de largura para o canto arredondado não deformar */
+.prose :deep(.bars.will-fill .bt i) {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.prose :deep(.bars.will-fill .bar-row:nth-of-type(2) .bt i) {
+  transition-delay: 0.12s;
+}
+
+.prose :deep(.bars.will-fill .bar-row:nth-of-type(3) .bt i) {
+  transition-delay: 0.24s;
+}
+
+.prose :deep(.bars.is-filled .bt i) {
+  clip-path: inset(0);
+}
+
+.prose :deep(.credit) {
+  margin-top: 2em;
+  padding-top: 14px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+
 @media (hover: hover) {
   .toc-list a:hover {
     color: var(--ink);
   }
 }
 
-@media (max-width: 1099px) {
+@media (max-width: 960px) {
   .article-layout {
     grid-template-columns: minmax(0, 1fr);
     margin-top: 28px;
@@ -460,15 +816,25 @@ watch(() => props.html, () => nextTick(update))
   }
 
   .toc-bar {
-    position: sticky;
+    position: fixed;
     top: 0;
-    z-index: 4;
+    right: 0;
+    left: 0;
+    z-index: 20;
     display: block;
-    margin: 0 calc(-1 * var(--gutter)) var(--space-6);
-    padding: 10px var(--gutter) 0;
-    background: color-mix(in srgb, var(--canvas) 94%, transparent);
+    padding: calc(6px + env(safe-area-inset-top, 0px)) var(--gutter) 0;
+    background: color-mix(in srgb, var(--canvas) 95%, transparent);
     border-bottom: 1px solid var(--border);
     backdrop-filter: blur(8px);
+    transform: translateY(-110%);
+    visibility: hidden;
+    transition: transform 0.25s ease, visibility 0s linear 0.25s;
+  }
+
+  .toc-bar.is-visible {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.25s ease;
   }
 
   .toc-bar-toggle {
@@ -492,6 +858,24 @@ watch(() => props.html, () => nextTick(update))
     font-size: 12px;
     font-weight: 500;
     white-space: nowrap;
+  }
+
+  .toc-bar-percent::after,
+  .toc-inline-count::after {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 10px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-3px) rotate(45deg);
+    transition: transform 0.2s ease;
+  }
+
+  .toc-bar-toggle[aria-expanded='true'] .toc-bar-percent::after,
+  .toc-inline[open] .toc-inline-count::after {
+    transform: translateY(1px) rotate(-135deg);
   }
 
   .toc-bar-list {
@@ -525,26 +909,36 @@ watch(() => props.html, () => nextTick(update))
 
   .toc-inline {
     display: block;
-    margin-bottom: var(--space-6);
-    padding: 18px 20px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
+    margin-bottom: 28px;
+    border-block: 1px solid var(--border);
   }
 
-  .toc-inline h2 {
-    margin-bottom: 6px;
+  .toc-inline summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 48px;
+    cursor: pointer;
+    list-style: none;
     font-size: 15px;
+    font-weight: 600;
+  }
+
+  .toc-inline summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .toc-inline-count {
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
   }
 
   .toc-inline ol {
-    padding-left: 20px;
-    color: var(--text-muted);
-  }
-
-  .toc-inline li::marker {
-    font-family: var(--font-mono);
-    font-size: 12px;
+    padding: 0 0 10px;
+    list-style: none;
   }
 
   .toc-inline a {
@@ -562,9 +956,22 @@ watch(() => props.html, () => nextTick(update))
   }
 }
 
+@media (max-width: 640px) {
+  .prose :deep(.arch) {
+    padding: 14px;
+  }
+
+  .prose :deep(.bar-row) {
+    grid-template-columns: 72px minmax(0, 1fr) 68px;
+    gap: 10px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .toc-list a,
-  .toc-marker {
+  .toc-marker,
+  .toc-bar,
+  .toc-bar.is-visible {
     transition: none;
   }
 }

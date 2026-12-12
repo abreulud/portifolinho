@@ -56,8 +56,13 @@ export interface Project {
   status: ProjectStatus
   coverImage?: string
   coverAlt?: string
+  // enquadramento da capa quando o centro da imagem não é a melhor parte
+  coverPosition?: string
   detailImage?: string
   detailImageAlt?: string
+  // vídeo curto em loop no lugar da imagem; detailImage vira a imagem parada
+  detailVideo?: string
+  detailCaption?: string
   hasDetails?: boolean
   locked?: boolean
 }

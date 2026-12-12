@@ -5,6 +5,7 @@ defineProps<{
   meta: string[]
   title: string
   lead?: string
+  tags?: string[]
 }>()
 </script>
 
@@ -15,6 +16,10 @@ defineProps<{
     <p v-if="meta.length" class="detail-meta">{{ meta.join(' · ') }}</p>
     <h1 class="detail-title">{{ title }}</h1>
     <p v-if="lead" class="detail-lead">{{ lead }}</p>
+
+    <ul v-if="tags?.length" class="detail-tags">
+      <li v-for="tag in tags" :key="tag">{{ tag }}</li>
+    </ul>
 
     <div v-if="$slots.default" class="detail-actions">
       <slot />
@@ -61,6 +66,25 @@ defineProps<{
   margin-top: 14px;
   color: var(--text-secondary);
   font-size: 17.5px;
+}
+
+.detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 18px;
+  list-style: none;
+}
+
+.detail-tags li {
+  padding: 6px 9px;
+  color: var(--text-secondary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-tag);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.3;
 }
 
 .detail-actions {
